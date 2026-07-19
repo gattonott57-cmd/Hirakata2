@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ことばよみよみ">
+<meta name="mobile-web-app-capable" content="yes">
+<title>ことばよみよみ ちゃれんじ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-top:#FFE9A8;
+    --bg-bottom:#FFD1DC;
+    --card:#FFFFFF;
+    --ink:#3A3A5C;
+    --ink-soft:#6B6B8D;
+    --coral:#FF6B6B;
+    --coral-dark:#E8534F;
+    --turquoise:#3DCCC7;
+    --turquoise-dark:#25A29D;
+    --sun:#FFC93D;
+    --purple:#9B7EDE;
+    --shadow: 0 10px 30px rgba(58,58,92,0.18);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{
+    margin:0; padding:0; height:100%;
+    font-family:'M PLUS Rounded 1c', sans-serif;
+    color:var(--ink);
+    overscroll-behavior:none;
+    user-select:none;
+    -webkit-user-select:none;
+  }
+  body{
+    background: radial-gradient(circle at 50% -10%, var(--bg-top), var(--bg-bottom) 70%);
+    min-height:100dvh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+  }
+  #app{
+    width:100%;
+    max-width:520px;
+    height:100dvh;
+    max-height:900px;
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  }
+  .screen{
+    flex:1;
+    display:none;
+    flex-direction:column;
+    animation: fadeIn .35s ease;
+  }
+  .screen.active{display:flex;}
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);} }
+
+  /* ---------- Header ---------- */
+  h1.title{
+    text-align:center;
+    font-size:28px;
+    font-weight:900;
+    margin:6px 0 2px;
+    letter-spacing:1px;
+    color:var(--ink);
+  }
+  .subtitle{
+    text-align:center;
+    color:var(--ink-soft);
+    font-size:14px;
+    margin-bottom:18px;
+    font-weight:700;
+  }
+
+  /* ---------- Level select ---------- */
+  .levels{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    flex:1;
+    justify-content:center;
+    padding-bottom: 40px;
+  }
+  .level-btn{
+    background:var(--card);
+    border:none;
+    border-radius:26px;
+    padding:18px 20px;
+    box-shadow:var(--shadow);
+    display:flex;
+    align-items:center;
+    gap:16px;
+    cursor:pointer;
+    text-align:left;
+    transform:scale(1);
+    transition:transform .12s ease;
+  }
+  .level-btn:active{ transform:scale(0.96); }
+  .level-emoji{
+    font-size:36px;
+    width:56px; height:56px;
+    display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(135deg, var(--sun), #FFDF80);
+    border-radius:18px;
+    flex-shrink:0;
+  }
+  .level-btn:nth-child(2) .level-emoji{ background:linear-gradient(135deg, var(--turquoise), #7FE3DE); }
+  .level-btn:nth-child(3) .level-emoji{ background:linear-gradient(135deg, var(--coral), #FF9B9B); }
+  .level-btn:nth-child(4) .level-emoji{ background:linear-gradient(135deg, var(--purple), #C4AEF0); }
+  .level-btn:nth-child(5) .level-emoji{ background:linear-gradient(135deg, #FF5C8A, #FF9BB8); }
+  .level-text b{ display:block; font-size:18px; font-weight:800; }
+  .level-text span{ display:block; font-size:13px; color:var(--ink-soft); font-weight:700; margin-top:2px;}
+
+  /* ---------- Game screen ---------- */
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:10px;
+  }
+  .back-btn{
+    background:rgba(255,255,255,0.7);
+    border:none;
+    border-radius:14px;
+    padding:8px 14px;
+    font-family:inherit;
+    font-weight:800;
+    font-size:14px;
+    color:var(--ink-soft);
+  }
+  .stats{
+    display:flex;
+    gap:8px;
+  }
+  .pill{
+    background:var(--card);
+    border-radius:16px;
+    padding:6px 12px;
+    font-weight:800;
+    font-size:14px;
+    box-shadow:0 4px 10px rgba(58,58,92,0.12);
+    display:flex; align-items:center; gap:4px;
+  }
+
+  .game-card{
+    flex:1;
+    background:var(--card);
+    border-radius:32px;
+    box-shadow:var(--shadow);
+    margin-top:10px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:space-between;
+    padding:20px 16px 24px;
+    position:relative;
+    overflow:hidden;
+  }
+
+  .mascot-zone{
+    height:56px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .mascot{
+    font-size:44px;
+    transition: transform .25s ease;
+  }
+  .mascot.bounce{ animation: bounce .6s ease; }
+  .mascot.wobble{ animation: wobble .5s ease; }
+  @keyframes bounce{ 0%{transform:translateY(0);} 30%{transform:translateY(-18px) rotate(-8deg);} 55%{transform:translateY(0) rotate(6deg);} 75%{transform:translateY(-8px);} 100%{transform:translateY(0);} }
+  @keyframes wobble{ 0%,100%{transform:rotate(0);} 25%{transform:rotate(-10deg);} 75%{transform:rotate(10deg);} }
+
+  .word-zone{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    width:100%;
+  }
+  .emoji-reveal{
+    font-size:54px;
+    height:64px;
+    opacity:0;
+    transform:scale(0.5);
+    transition: all .3s ease;
+  }
+  .emoji-reveal.show{ opacity:1; transform:scale(1); }
+
+  .kana-word{
+    font-size:min(15vw, 64px);
+    font-weight:900;
+    letter-spacing:4px;
+    margin:8px 0;
+    line-height:1.2;
+  }
+  .kana-char{
+    display:inline-block;
+    transition: color .25s ease, transform .25s ease;
+  }
+  .kana-char.hint{
+    color:var(--coral);
+    transform:scale(1.15);
+    text-decoration: underline wavy var(--coral);
+  }
+
+  .status-text{
+    min-height:22px;
+    font-weight:800;
+    font-size:15px;
+    color:var(--ink-soft);
+    margin-top:4px;
+  }
+  .status-text.correct{ color:var(--turquoise-dark); }
+  .status-text.wrong{ color:var(--coral-dark); }
+
+  .heard-text{
+    font-size:13px;
+    color:#b8b8cf;
+    font-weight:700;
+    min-height:16px;
+    margin-top:2px;
+  }
+
+  /* ---------- Mic button ---------- */
+  .mic-zone{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:14px;
+    margin-top:10px;
+  }
+  .mic-wrap{
+    position:relative;
+    width:120px; height:120px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .ring{
+    position:absolute;
+    border-radius:50%;
+    border:3px solid var(--coral);
+    opacity:0;
+  }
+  .mic-wrap.listening .ring{
+    animation: ringPulse 1.4s ease-out infinite;
+  }
+  .mic-wrap.listening .ring:nth-child(2){ animation-delay:.35s; }
+  .mic-wrap.listening .ring:nth-child(3){ animation-delay:.7s; }
+  @keyframes ringPulse{
+    0%{ width:88px; height:88px; opacity:.55; }
+    100%{ width:150px; height:150px; opacity:0; }
+  }
+  .mic-btn{
+    width:88px; height:88px;
+    border-radius:50%;
+    border:none;
+    background:linear-gradient(145deg, var(--coral), var(--coral-dark));
+    box-shadow:0 8px 18px rgba(232,83,79,0.4);
+    font-size:38px;
+    color:white;
+    display:flex; align-items:center; justify-content:center;
+    z-index:2;
+    transition: transform .12s ease, background .2s ease;
+  }
+  .mic-btn:active{ transform:scale(0.92); }
+  .mic-wrap.listening .mic-btn{
+    background:linear-gradient(145deg, var(--turquoise), var(--turquoise-dark));
+    box-shadow:0 8px 18px rgba(37,162,157,0.4);
+  }
+  .mic-hint{
+    font-size:13px;
+    font-weight:800;
+    color:var(--ink-soft);
+  }
+
+  .action-row{
+    display:flex;
+    gap:10px;
+    width:100%;
+    margin-top:6px;
+    min-height:44px;
+  }
+  .action-btn{
+    flex:1;
+    border:none;
+    border-radius:16px;
+    padding:12px 8px;
+    font-family:inherit;
+    font-weight:800;
+    font-size:14px;
+    box-shadow:0 4px 10px rgba(58,58,92,0.12);
+    color:white;
+    display:none;
+  }
+  .action-btn.show{ display:block; }
+  .action-btn.retry{ background:linear-gradient(135deg, var(--sun), #FFB74D); color:var(--ink); }
+  .action-btn.skip{ background:linear-gradient(135deg, #C7C7DE, #ADADCB); color:white; }
+  .action-btn.next{ background:linear-gradient(135deg, var(--turquoise), var(--turquoise-dark)); }
+
+  /* streak bar */
+  .streak-track{
+    width:100%; height:8px;
+    background:#F0EFF7;
+    border-radius:6px;
+    overflow:hidden;
+    margin-top:14px;
+  }
+  .streak-fill{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg, var(--sun), var(--coral));
+    border-radius:6px;
+    transition:width .3s ease;
+  }
+
+  /* ---------- confetti canvas ---------- */
+  #fx-canvas{
+    position:fixed; inset:0;
+    pointer-events:none;
+    z-index:50;
+  }
+
+  /* ---------- unsupported screen ---------- */
+  .center-msg{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    gap:14px;
+    padding:20px;
+  }
+  .center-msg .big-emoji{ font-size:56px; }
+  .center-msg p{ color:var(--ink-soft); font-weight:700; line-height:1.7; font-size:14px; }
+  .primary-btn{
+    background:var(--coral);
+    color:white;
+    border:none;
+    border-radius:18px;
+    padding:14px 26px;
+    font-family:inherit;
+    font-weight:800;
+    font-size:15px;
+    box-shadow:0 6px 14px rgba(255,107,107,0.35);
+  }
+
+  /* result screen */
+  .result-card{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    gap:10px;
+  }
+  .result-emoji{ font-size:70px; }
+  .result-num{ font-size:44px; font-weight:900; color:var(--coral); }
+  .result-sub{ font-weight:700; color:var(--ink-soft); font-size:14px; margin-bottom:10px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ LEVEL SELECT ============ -->
+  <div class="screen active" id="screen-home">
+    <h1 class="title">ことば よみよみ ✨</h1>
+    <div class="subtitle">ことばを こえに だして よもう！</div>
+    <div class="levels" id="level-list">
+      <button class="level-btn" data-level="hira">
+        <div class="level-emoji">あ</div>
+        <div class="level-text"><b>ひらがな ちゃれんじ</b><span>どうぶつ・たべものなど いろいろ</span></div>
+      </button>
+      <button class="level-btn" data-level="kata">
+        <div class="level-emoji">ア</div>
+        <div class="level-text"><b>カタカナ ちゃれんじ</b><span>パン・カレー・ロボットなど</span></div>
+      </button>
+    </div>
+  </div>
+
+  <!-- ============ UNSUPPORTED ============ -->
+  <div class="screen" id="screen-unsupported">
+    <div class="center-msg">
+      <div class="big-emoji">😢</div>
+      <p id="unsupported-msg">ごめんね、このブラウザは おんせいにんしき に たいおうしていないみたい。<br>Chromeブラウザで ひらいてみてね。</p>
+      <button class="primary-btn" id="btn-back-unsupported">もどる</button>
+    </div>
+  </div>
+
+  <!-- ============ GAME ============ -->
+  <div class="screen" id="screen-game">
+    <div class="topbar">
+      <button class="back-btn" id="btn-back-game">← もどる</button>
+      <div class="stats">
+        <div class="pill">⭐ <span id="stat-stars">0</span></div>
+        <div class="pill">🔥 <span id="stat-streak">0</span></div>
+      </div>
+    </div>
+
+    <div class="game-card">
+      <div class="mascot-zone"><div class="mascot" id="mascot">☀️</div></div>
+
+      <div class="word-zone">
+        <div class="emoji-reveal" id="emoji-reveal">🎉</div>
+        <div class="kana-word" id="kana-word"></div>
+        <div class="status-text" id="status-text">マイクを おして よんでね</div>
+        <div class="heard-text" id="heard-text"></div>
+      </div>
+
+      <div class="mic-zone">
+        <div class="mic-wrap" id="mic-wrap">
+          <div class="ring"></div><div class="ring"></div><div class="ring"></div>
+          <button class="mic-btn" id="mic-btn">🎤</button>
+        </div>
+        <div class="mic-hint" id="mic-hint">タップして よもう</div>
+      </div>
+
+      <div class="action-row">
+        <button class="action-btn retry" id="btn-retry">もういちど</button>
+        <button class="action-btn skip" id="btn-skip">スキップ</button>
+        <button class="action-btn next" id="btn-next">つぎへ →</button>
+      </div>
+
+      <div class="streak-track"><div class="streak-fill" id="streak-fill"></div></div>
+    </div>
+  </div>
+
+</div>
+
+<canvas id="fx-canvas"></canvas>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ================= WORD BANK ================= */
+  const HIRA_WORDS = [
+    {kana:"いぬ",kanji:"犬",emoji:"🐶"},{kana:"ねこ",kanji:"猫",emoji:"🐱"},
+    {kana:"さる",kanji:"猿",emoji:"🐵"},{kana:"とり",kanji:"鳥",emoji:"🐦"},
+    {kana:"うま",kanji:"馬",emoji:"🐴"},{kana:"くま",kanji:"熊",emoji:"🐻"},
+    {kana:"うし",kanji:"牛",emoji:"🐮"},{kana:"ぶた",kanji:"豚",emoji:"🐷"},
+    {kana:"つき",kanji:"月",emoji:"🌙"},{kana:"ほし",kanji:"星",emoji:"⭐"},
+    {kana:"みず",kanji:"水",emoji:"💧"},{kana:"はな",kanji:"花",emoji:"🌸"},
+    {kana:"くつ",kanji:"靴",emoji:"👟"},{kana:"かさ",kanji:"傘",emoji:"☂️"},
+    {kana:"いえ",kanji:"家",emoji:"🏠"},{kana:"かお",kanji:"顔",emoji:"😊"},
+    {kana:"うみ",kanji:"海",emoji:"🌊"},{kana:"やま",kanji:"山",emoji:"⛰️"},
+    {kana:"そら",kanji:"空",emoji:"☁️"},{kana:"あめ",kanji:"雨",emoji:"🌧️"},
+    {kana:"ゆき",kanji:"雪",emoji:"❄️"},{kana:"ほん",kanji:"本",emoji:"📕"},
+    {kana:"くり",kanji:"栗",emoji:"🌰"},{kana:"なし",kanji:"梨",emoji:"🍐"},
+    {kana:"たこ",kanji:"蛸",emoji:"🐙",alts:["凧"]},{kana:"かに",kanji:"蟹",emoji:"🦀"},
+    {kana:"えび",kanji:"海老",emoji:"🦐"},{kana:"くも",kanji:"雲",emoji:"☁️"},
+    {kana:"あり",kanji:"蟻",emoji:"🐜"},{kana:"はち",kanji:"蜂",emoji:"🐝"},
+    {kana:"とら",kanji:"虎",emoji:"🐯"},{kana:"ぞう",kanji:"象",emoji:"🐘"},
+    {kana:"かぎ",kanji:"鍵",emoji:"🔑"},{kana:"まめ",kanji:"豆",emoji:"🫘"},
+    {kana:"いす",kanji:"椅子",emoji:"🪑"},{kana:"くち",kanji:"口",emoji:"👄"},
+    {kana:"はと",kanji:"鳩",emoji:"🕊️"},{kana:"かめ",kanji:"亀",emoji:"🐢"},
+    {kana:"わに",kanji:"鰐",emoji:"🐊"},{kana:"りす",kanji:"栗鼠",emoji:"🐿️"},
+    {kana:"へび",kanji:"蛇",emoji:"🐍"},{kana:"ふね",kanji:"船",emoji:"⛴️"},
+    {kana:"りんご",kanji:"林檎",emoji:"🍎"},{kana:"ばなな",kanji:"",emoji:"🍌"},
+    {kana:"みかん",kanji:"蜜柑",emoji:"🍊"},{kana:"すいか",kanji:"西瓜",emoji:"🍉"},
+    {kana:"たまご",kanji:"卵",emoji:"🥚"},{kana:"さかな",kanji:"魚",emoji:"🐟"},
+    {kana:"きりん",kanji:"",emoji:"🦒"},{kana:"ぱんだ",kanji:"",emoji:"🐼"},
+    {kana:"めだか",kanji:"",emoji:"🐟"},{kana:"おかし",kanji:"お菓子",emoji:"🍬"},
+    {kana:"たいこ",kanji:"太鼓",emoji:"🥁"},{kana:"おふろ",kanji:"お風呂",emoji:"🛁"},
+    {kana:"あひる",kanji:"",emoji:"🦆"},{kana:"こあら",kanji:"",emoji:"🐨"},
+    {kana:"からす",kanji:"烏",emoji:"🐦‍⬛",alts:["鴉"]},{kana:"くじら",kanji:"鯨",emoji:"🐋"},
+    {kana:"いるか",kanji:"海豚",emoji:"🐬"},{kana:"かえる",kanji:"蛙",emoji:"🐸"},
+    {kana:"さくら",kanji:"桜",emoji:"🌸"},{kana:"もみじ",kanji:"紅葉",emoji:"🍁"},
+    {kana:"きつね",kanji:"狐",emoji:"🦊"},{kana:"らくだ",kanji:"駱駝",emoji:"🐫"},
+    {kana:"とかげ",kanji:"蜥蜴",emoji:"🦎"},{kana:"うさぎ",kanji:"兎",emoji:"🐰"},
+    {kana:"たぬき",kanji:"狸",emoji:"🦝"},{kana:"かもめ",kanji:"鴎",emoji:"🕊️"},
+    {kana:"すずめ",kanji:"雀",emoji:"🐦"},{kana:"けむし",kanji:"毛虫",emoji:"🐛",alts:["け虫","けむ虫"]},
+    {kana:"はなび",kanji:"花火",emoji:"🎆"},
+    {kana:"えんぴつ",kanji:"鉛筆",emoji:"✏️"},{kana:"ひまわり",kanji:"向日葵",emoji:"🌻"},
+    {kana:"たんぽぽ",kanji:"",emoji:"🌼"},{kana:"ふうせん",kanji:"風船",emoji:"🎈"},
+    {kana:"でんしゃ",kanji:"電車",emoji:"🚃"},{kana:"ひこうき",kanji:"飛行機",emoji:"✈️"},
+    {kana:"おにぎり",kanji:"",emoji:"🍙"},{kana:"たなばた",kanji:"七夕",emoji:"🎋"},
+    {kana:"ふくろう",kanji:"",emoji:"🦉"},{kana:"ぺんぎん",kanji:"",emoji:"🐧"},
+    {kana:"かたつむり",kanji:"",emoji:"🐌"},{kana:"じてんしゃ",kanji:"自転車",emoji:"🚲"},
+    {kana:"てんとうむし",kanji:"",emoji:"🐞",alts:["てんとう虫","天道虫"]},
+    {kana:"たいよう",kanji:"太陽",emoji:"☀️"},{kana:"おおかみ",kanji:"狼",emoji:"🐺"},
+    {kana:"ふうりん",kanji:"風鈴",emoji:"🎐"},{kana:"かみなり",kanji:"雷",emoji:"⚡"},
+    {kana:"あさがお",kanji:"朝顔",emoji:"🪻"},{kana:"とうもろこし",kanji:"",emoji:"🌽"},
+    {kana:"かぶとむし",kanji:"",emoji:"🪲",alts:["かぶと虫","兜虫"]},
+    {kana:"めだまやき",kanji:"目玉焼き",emoji:"🍳"},
+    {kana:"しか",kanji:"鹿",emoji:"🦌"},{kana:"ねずみ",kanji:"鼠",emoji:"🐭"},
+    {kana:"こうもり",kanji:"",emoji:"🦇"},{kana:"さい",kanji:"犀",emoji:"🦏"},
+    {kana:"かば",kanji:"河馬",emoji:"🦛"},{kana:"ひつじ",kanji:"羊",emoji:"🐑"},
+    {kana:"やぎ",kanji:"山羊",emoji:"🐐"},{kana:"にわとり",kanji:"鶏",emoji:"🐔"},
+    {kana:"あざらし",kanji:"海豹",emoji:"🦭"},{kana:"こおろぎ",kanji:"",emoji:"🦗"},
+    {kana:"ちょう",kanji:"蝶",emoji:"🦋"},{kana:"ふぐ",kanji:"河豚",emoji:"🐡"},
+    {kana:"いか",kanji:"烏賊",emoji:"🦑"},{kana:"かい",kanji:"貝",emoji:"🐚"},
+    {kana:"くらげ",kanji:"",emoji:"🪼"},{kana:"しまうま",kanji:"縞馬",emoji:"🦓"},
+    {kana:"くじゃく",kanji:"孔雀",emoji:"🦚"},{kana:"たか",kanji:"鷹",emoji:"🦅"},
+    {kana:"うどん",kanji:"",emoji:"🍜"},{kana:"すし",kanji:"寿司",emoji:"🍣"},
+    {kana:"そば",kanji:"蕎麦",emoji:"🍜"},{kana:"みそしる",kanji:"味噌汁",emoji:"🍲"},
+    {kana:"からあげ",kanji:"唐揚げ",emoji:"🍗"},{kana:"やきにく",kanji:"焼肉",emoji:"🥩"},
+    {kana:"おでん",kanji:"",emoji:"🍢"},{kana:"ぎょうざ",kanji:"餃子",emoji:"🥟"},
+    {kana:"たまねぎ",kanji:"玉葱",emoji:"🧅",alts:["玉ねぎ"]},{kana:"にんじん",kanji:"人参",emoji:"🥕"},
+    {kana:"じゃがいも",kanji:"",emoji:"🥔"},{kana:"きゅうり",kanji:"胡瓜",emoji:"🥒"},
+    {kana:"なす",kanji:"茄子",emoji:"🍆"},{kana:"ぶどう",kanji:"葡萄",emoji:"🍇"},
+    {kana:"いちご",kanji:"苺",emoji:"🍓"},{kana:"もも",kanji:"桃",emoji:"🍑"},
+    {kana:"おちゃ",kanji:"お茶",emoji:"🍵"},{kana:"ぎゅうにゅう",kanji:"牛乳",emoji:"🥛"},
+    {kana:"とけい",kanji:"時計",emoji:"⏰"},{kana:"めがね",kanji:"眼鏡",emoji:"👓"},
+    {kana:"ぼうし",kanji:"帽子",emoji:"👒"},{kana:"かばん",kanji:"",emoji:"🎒"},
+    {kana:"くるま",kanji:"車",emoji:"🚗"},
+  ].map(w=>({...w, script:"hira", display:w.kana, level:w.kana.length<=2?1:w.kana.length===3?2:3}));
+
+  const KATA_WORDS = [
+    {kana:"ぱん",display:"パン",emoji:"🍞"},{kana:"ばす",display:"バス",emoji:"🚌"},
+    {kana:"たくし",display:"タクシー",emoji:"🚕"},{kana:"けき",display:"ケーキ",emoji:"🍰"},
+    {kana:"てれび",display:"テレビ",emoji:"📺"},{kana:"ろぼっと",display:"ロボット",emoji:"🤖"},
+    {kana:"らいおん",display:"ライオン",emoji:"🦁"},{kana:"よっと",display:"ヨット",emoji:"⛵"},
+    {kana:"ぴあの",display:"ピアノ",emoji:"🎹"},{kana:"ぎた",display:"ギター",emoji:"🎸"},
+    {kana:"ぼる",display:"ボール",emoji:"⚽"},{kana:"のと",display:"ノート",emoji:"📓"},
+    {kana:"りぼん",display:"リボン",emoji:"🎀"},{kana:"じゅす",display:"ジュース",emoji:"🧃"},
+    {kana:"かめら",display:"カメラ",emoji:"📷"},{kana:"とまと",display:"トマト",emoji:"🍅"},
+    {kana:"れもん",display:"レモン",emoji:"🍋"},{kana:"すぷん",display:"スプーン",emoji:"🥄"},
+    {kana:"ふぉく",display:"フォーク",emoji:"🍴"},
+    {kana:"かれ",display:"カレー",emoji:"🍛"},{kana:"はんばぐ",display:"ハンバーグ",emoji:"🍔"},
+    {kana:"らめん",display:"ラーメン",emoji:"🍜"},{kana:"さらだ",display:"サラダ",emoji:"🥗"},
+    {kana:"ぴざ",display:"ピザ",emoji:"🍕"},{kana:"どなつ",display:"ドーナツ",emoji:"🍩"},
+    {kana:"あいす",display:"アイス",emoji:"🍨"},{kana:"ちーず",display:"チーズ",emoji:"🧀"},
+    {kana:"よぐると",display:"ヨーグルト",emoji:"🥣"},{kana:"じゃむ",display:"ジャム",emoji:"🍯"},
+    {kana:"きゃべつ",display:"キャベツ",emoji:"🥬"},{kana:"めろん",display:"メロン",emoji:"🍈"},
+    {kana:"しゃわ",display:"シャワー",emoji:"🚿"},{kana:"ぷる",display:"プール",emoji:"🏊"},
+    {kana:"てんと",display:"テント",emoji:"⛺"},{kana:"さんだる",display:"サンダル",emoji:"🩴"},
+    {kana:"りゅっく",display:"リュック",emoji:"🎒"},{kana:"まふら",display:"マフラー",emoji:"🧣"},
+    {kana:"そふぁ",display:"ソファ",emoji:"🛋️"},{kana:"べっど",display:"ベッド",emoji:"🛏️"},
+  ].map(w=>({...w, script:"kata", level:4}));
+
+  const WORDS = HIRA_WORDS.concat(KATA_WORDS);
+
+  /* ================= STATE ================= */
+  let queue = [];
+  let current = null;
+  let stars = 0;
+  let streak = 0;
+  let bestStreak = 0;
+  let hintShown = false;
+  let recognizing = false;
+
+  const els = {
+    home: document.getElementById('screen-home'),
+    unsupported: document.getElementById('screen-unsupported'),
+    game: document.getElementById('screen-game'),
+    kanaWord: document.getElementById('kana-word'),
+    emojiReveal: document.getElementById('emoji-reveal'),
+    statusText: document.getElementById('status-text'),
+    heardText: document.getElementById('heard-text'),
+    micWrap: document.getElementById('mic-wrap'),
+    micBtn: document.getElementById('mic-btn'),
+    micHint: document.getElementById('mic-hint'),
+    mascot: document.getElementById('mascot'),
+    statStars: document.getElementById('stat-stars'),
+    statStreak: document.getElementById('stat-streak'),
+    streakFill: document.getElementById('streak-fill'),
+    btnRetry: document.getElementById('btn-retry'),
+    btnSkip: document.getElementById('btn-skip'),
+    btnNext: document.getElementById('btn-next'),
+  };
+
+  function showScreen(id){
+    [els.home, els.unsupported, els.game].forEach(s=>s.classList.remove('active'));
+    id.classList.add('active');
+  }
+
+  /* ================= SPEECH RECOGNITION SETUP ================= */
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const isSecure = window.isSecureContext === true;
+  let recognition = null;
+  if (SR && isSecure){
+    recognition = new SR();
+    recognition.lang = 'ja-JP';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 5;
+    recognition.continuous = false;
+  } else if (SR && !isSecure){
+    document.getElementById('unsupported-msg').innerHTML =
+      'おんせいにんしきは あんぜんな せつぞく（https）でしか つかえないよ。<br>' +
+      '今このページは <b>' + location.protocol + '</b> で ひらかれているみたい。<br><br>' +
+      'GitHub Pagesなど、httpsのURLで このファイルを ひらいてみてね。';
+  }
+
+  function normalize(str){
+    if(!str) return '';
+    // katakana -> hiragana
+    str = str.replace(/[\u30a1-\u30f6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+    // strip everything except kana/kanji chars
+    str = str.replace(/[^\u3040-\u309f\u4e00-\u9faf]/g, '');
+    return str.trim();
+  }
+
+  function isMatch(transcriptAlts, word){
+    const targets = [normalize(word.kana)];
+    if (word.kanji) targets.push(normalize(word.kanji));
+    if (word.alts) word.alts.forEach(a => targets.push(normalize(a)));
+    for (const alt of transcriptAlts){
+      const n = normalize(alt);
+      if (!n) continue;
+      for (const t of targets){
+        if (n === t || n.includes(t) || t.includes(n)) return true;
+      }
+    }
+    return false;
+  }
+
+  /* ================= AUDIO FX (Web Audio API) ================= */
+  let actx = null;
+  function ctx(){
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    return actx;
+  }
+  function tone(freq, start, dur, type, gain){
+    const ac = ctx();
+    const osc = ac.createOscillator();
+    const g = ac.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.value = freq;
+    g.gain.value = 0;
+    osc.connect(g); g.connect(ac.destination);
+    const t0 = ac.currentTime + start;
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(gain || 0.18, t0 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.05);
+  }
+  function playListenSound(){ tone(880, 0, 0.12, 'sine', 0.12); }
+  function playCorrectSound(s){
+    // escalating pitch + richer chord as streak grows
+    const base = 440 + Math.min(s, 10) * 30;
+    const chordSizes = [ [1], [1,1.25], [1,1.25,1.5], [1,1.25,1.5,2] ];
+    const idx = s >= 9 ? 3 : s >= 5 ? 2 : s >= 2 ? 1 : 0;
+    chordSizes[idx].forEach((mult, i)=>{
+      tone(base*mult, i*0.03, 0.35, 'triangle', 0.14);
+    });
+  }
+  function playWrongSound(){
+    tone(330, 0, 0.18, 'sine', 0.1);
+    tone(280, 0.12, 0.22, 'sine', 0.08);
+  }
+  function playFireworkSound(){
+    [523,659,784,1046].forEach((f,i)=> tone(f, i*0.06, 0.3, 'triangle', 0.12));
+  }
+
+  /* ================= CONFETTI / FIREWORKS ================= */
+  const canvas = document.getElementById('fx-canvas');
+  const cctx = canvas.getContext('2d');
+  function resizeCanvas(){ canvas.width = innerWidth; canvas.height = innerHeight; }
+  resizeCanvas(); addEventListener('resize', resizeCanvas);
+  let particles = [];
+  const COLORS = ['#FF6B6B','#FFC93D','#3DCCC7','#9B7EDE','#FF9B9B','#7FE3DE'];
+
+  function burst(x, y, count, big){
+    for(let i=0;i<count;i++){
+      const angle = Math.random()*Math.PI*2;
+      const speed = (big? 4:2.2) + Math.random()*(big?5:3);
+      particles.push({
+        x, y,
+        vx: Math.cos(angle)*speed,
+        vy: Math.sin(angle)*speed - (big?2:1),
+        g: 0.12,
+        life: 1,
+        decay: 0.008 + Math.random()*0.01,
+        size: (big? 5:3) + Math.random()*4,
+        color: COLORS[(Math.random()*COLORS.length)|0],
+        shape: Math.random()<0.5?'circle':'rect'
+      });
+    }
+  }
+  function fireworks(){
+    const w = innerWidth, h = innerHeight;
+    for(let k=0;k<3;k++){
+      setTimeout(()=>{
+        burst(w*(0.25+Math.random()*0.5), h*(0.2+Math.random()*0.3), 46, true);
+      }, k*220);
+    }
+  }
+  function animateFX(){
+    cctx.clearRect(0,0,canvas.width,canvas.height);
+    particles = particles.filter(p=>p.life>0);
+    for(const p of particles){
+      p.vy += p.g;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life -= p.decay;
+      cctx.globalAlpha = Math.max(p.life,0);
+      cctx.fillStyle = p.color;
+      if (p.shape==='circle'){
+        cctx.beginPath();
+        cctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+        cctx.fill();
+      } else {
+        cctx.save();
+        cctx.translate(p.x,p.y);
+        cctx.rotate(p.life*4);
+        cctx.fillRect(-p.size/2,-p.size/2,p.size,p.size);
+        cctx.restore();
+      }
+    }
+    cctx.globalAlpha = 1;
+    requestAnimationFrame(animateFX);
+  }
+  animateFX();
+
+  /* ================= GAME LOGIC ================= */
+  function buildQueue(level){
+    let pool = WORDS.filter(w=>w.script===level);
+    for(let i=pool.length-1;i>0;i--){
+      const j = (Math.random()*(i+1))|0;
+      [pool[i],pool[j]] = [pool[j],pool[i]];
+    }
+    return pool;
+  }
+
+  function startLevel(level){
+    if (!recognition){ showScreen(els.unsupported); return; }
+    queue = buildQueue(level);
+    stars = 0; streak = 0; bestStreak = 0;
+    updateStats();
+    showScreen(els.game);
+    nextWord();
+  }
+
+  function nextWord(){
+    if (queue.length === 0){ queue = buildQueue(currentLevel); }
+    current = queue.pop();
+    hintShown = false;
+    els.emojiReveal.classList.remove('show');
+    els.kanaWord.innerHTML = current.display.split('').map(c=>`<span class="kana-char">${c}</span>`).join('');
+    els.statusText.textContent = 'マイクを おして よんでね';
+    els.statusText.className = 'status-text';
+    els.heardText.textContent = '';
+    els.micHint.textContent = 'タップして よもう';
+    els.btnRetry.classList.remove('show');
+    els.btnSkip.classList.remove('show');
+    els.btnNext.classList.remove('show');
+    els.mascot.textContent = '☀️';
+    els.mascot.className = 'mascot';
+  }
+
+  let currentLevel = 0;
+
+  function updateStats(){
+    els.statStars.textContent = stars;
+    els.statStreak.textContent = streak;
+    const pct = Math.min((streak % 5) / 5 * 100, 100);
+    els.streakFill.style.width = (streak>0 && streak%5===0 ? 100 : pct) + '%';
+  }
+
+  function handleResult(alts){
+    const heardShown = alts[0] ? alts[0] : '（きこえなかったよ）';
+    els.heardText.textContent = 'きこえた: ' + heardShown;
+
+    if (isMatch(alts, current)){
+      // correct
+      stars += 1;
+      streak += 1;
+      bestStreak = Math.max(bestStreak, streak);
+      updateStats();
+      els.statusText.textContent = 'せいかい！ よくよめたね！';
+      els.statusText.className = 'status-text correct';
+      els.emojiReveal.textContent = current.emoji;
+      els.emojiReveal.classList.add('show');
+      els.mascot.textContent = '🎉';
+      els.mascot.classList.add('bounce');
+      playCorrectSound(streak);
+      const rect = els.micBtn.getBoundingClientRect();
+      burst(rect.left+rect.width/2, rect.top+rect.height/2, 30, false);
+      if (streak % 5 === 0){
+        setTimeout(()=>{ fireworks(); playFireworkSound(); }, 150);
+        els.statusText.textContent = `${streak}かい れんぞく せいかい！ すごい！🔥`;
+      }
+      els.btnNext.classList.add('show');
+      els.micHint.textContent = 'つぎへ すすもう';
+    } else {
+      // wrong
+      streak = 0;
+      updateStats();
+      els.statusText.textContent = 'おしい！ もういちど きいてみて';
+      els.statusText.className = 'status-text wrong';
+      els.mascot.textContent = '🤔';
+      els.mascot.classList.add('wobble');
+      playWrongSound();
+      showHint();
+      els.btnRetry.classList.add('show');
+      els.btnSkip.classList.add('show');
+    }
+    setTimeout(()=>{
+      els.mascot.classList.remove('bounce','wobble');
+    }, 650);
+  }
+
+  function showHint(){
+    if (hintShown) return;
+    hintShown = true;
+    const first = els.kanaWord.querySelector('.kana-char');
+    if (first) first.classList.add('hint');
+  }
+
+  function startListening(){
+    if (!recognition || recognizing) return;
+    recognizing = true;
+    els.micWrap.classList.add('listening');
+    els.micHint.textContent = 'きいているよ...';
+    els.statusText.textContent = 'どうぞ！';
+    els.statusText.className = 'status-text';
+    els.heardText.textContent = '';
+    playListenSound();
+    try{ recognition.start(); } catch(e){ /* already started guard */ }
+  }
+
+  function stopListeningUI(){
+    recognizing = false;
+    els.micWrap.classList.remove('listening');
+    els.micHint.textContent = 'タップして よもう';
+  }
+
+  if (recognition){
+    recognition.onresult = (e)=>{
+      const res = e.results[0];
+      const alts = [];
+      for (let i=0;i<res.length;i++) alts.push(res[i].transcript);
+      stopListeningUI();
+      handleResult(alts);
+    };
+    recognition.onerror = (e)=>{
+      stopListeningUI();
+      els.statusText.textContent = 'うまく きこえなかったよ。もういちど！';
+      els.statusText.className = 'status-text wrong';
+      els.heardText.textContent = e.error === 'not-allowed' || e.error === 'service-not-allowed'
+        ? 'マイクの きょかを かくにんしてね（エラー: ' + e.error + '）'
+        : 'エラー: ' + e.error;
+      els.btnRetry.classList.add('show');
+      els.btnSkip.classList.add('show');
+    };
+    recognition.onend = ()=>{ stopListeningUI(); };
+  }
+
+  /* ================= EVENTS ================= */
+  document.getElementById('level-list').addEventListener('click', (e)=>{
+    const btn = e.target.closest('.level-btn');
+    if (!btn) return;
+    currentLevel = btn.dataset.level;
+    startLevel(currentLevel);
+  });
+
+  document.getElementById('btn-back-game').addEventListener('click', ()=>{
+    if (recognition && recognizing){ try{ recognition.stop(); }catch(e){} }
+    showScreen(els.home);
+  });
+  document.getElementById('btn-back-unsupported').addEventListener('click', ()=> showScreen(els.home));
+
+  els.micBtn.addEventListener('click', ()=>{
+    if (recognizing) return;
+    els.btnRetry.classList.remove('show');
+    els.btnSkip.classList.remove('show');
+    els.btnNext.classList.remove('show');
+    startListening();
+  });
+
+  els.btnRetry.addEventListener('click', ()=>{
+    els.btnRetry.classList.remove('show');
+    els.btnSkip.classList.remove('show');
+    startListening();
+  });
+  els.btnSkip.addEventListener('click', ()=>{ nextWord(); });
+  els.btnNext.addEventListener('click', ()=>{ nextWord(); });
+
+})();
+</script>
+</body>
+</html>
